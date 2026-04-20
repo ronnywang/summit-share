@@ -519,6 +519,27 @@
       line-height: 1.6;
     }
 
+    .design-tabs {
+      display: flex;
+      gap: 8px;
+      margin: 12px 0 14px;
+    }
+    .design-tab {
+      background: var(--bg3);
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 18px;
+      transition: all 0.2s;
+      flex: 1;
+    }
+    .design-tab:hover { border-color: var(--brand); color: var(--text); }
+    .design-tab.active { border-color: var(--brand); color: var(--brand); background: rgba(242,85,73,0.08); }
+
     @media (max-width: 600px) {
       .header-title { display: none; }
       .pick-label { display: none; }
@@ -609,6 +630,11 @@
     <button class="modal-close" id="genClose">✕</button>
     <h2 style="font-size:20px;font-weight:700;margin-bottom:6px;">你的議程推薦卡</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:4px;">下載圖片後發布到社群媒體，再邀請朋友來挑選他們最推薦的三場！</p>
+    <div class="design-tabs">
+      <button class="design-tab active" data-design="A">三欄版</button>
+      <button class="design-tab" data-design="B">清單版</button>
+      <button class="design-tab" data-design="C">海報版</button>
+    </div>
     <div class="canvas-wrap">
       <canvas id="shareCanvas" width="1200" height="630"></canvas>
     </div>
@@ -881,6 +907,8 @@ document.getElementById('detailSelectBtn').addEventListener('click', () => {
 })
 
 // ── Generate image ─────────────────────────────────────────────────────────
+let currentDesign = 'A'
+
 function buildShareText(sessions) {
   const lines = sessions.map((s, i) =>
     `${['①','②','③'][i]} ${s.title_zh}（${fmtDate(s.start)} ${fmtTime(s.start)} @ ${s.room}）`
@@ -890,20 +918,260 @@ function buildShareText(sessions) {
 
 function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
   const chars = text.split('')
-  let line = ''
-  const lines = []
+  let line = '', lines = []
   for (const ch of chars) {
     const test = line + ch
-    if (ctx.measureText(test).width > maxWidth && line) {
-      lines.push(line)
-      line = ch
-    } else {
-      line = test
-    }
+    if (ctx.measureText(test).width > maxWidth && line) { lines.push(line); line = ch }
+    else line = test
   }
   if (line) lines.push(line)
   lines.forEach((l, i) => ctx.fillText(l, x, y + i * lineHeight))
   return lines.length
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath()
+  ctx.moveTo(x+r,y); ctx.lineTo(x+w-r,y); ctx.quadraticCurveTo(x+w,y,x+w,y+r)
+  ctx.lineTo(x+w,y+h-r); ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h)
+  ctx.lineTo(x+r,y+h); ctx.quadraticCurveTo(x,y+h,x,y+h-r)
+  ctx.lineTo(x,y+r); ctx.quadraticCurveTo(x,y,x+r,y)
+  ctx.closePath(); ctx.fill()
+}
+function roundRectTop(ctx, x, y, w, h, r) {
+  ctx.beginPath()
+  ctx.moveTo(x+r,y); ctx.lineTo(x+w-r,y); ctx.quadraticCurveTo(x+w,y,x+w,y+r)
+  ctx.lineTo(x+w,y+h); ctx.lineTo(x,y+h); ctx.lineTo(x,y+r)
+  ctx.quadraticCurveTo(x,y,x+r,y); ctx.closePath(); ctx.fill()
+}
+function roundRectLeft(ctx, x, y, w, h, r) {
+  ctx.beginPath()
+  ctx.moveTo(x+r,y); ctx.lineTo(x+w,y); ctx.lineTo(x+w,y+h); ctx.lineTo(x+r,y+h)
+  ctx.quadraticCurveTo(x,y+h,x,y+h-r); ctx.lineTo(x,y+r)
+  ctx.quadraticCurveTo(x,y,x+r,y); ctx.closePath(); ctx.fill()
+}
+
+function drawGridBg(ctx, W, H) {
+  ctx.fillStyle = '#0d0f14'; ctx.fillRect(0, 0, W, H)
+  ctx.strokeStyle = '#1a1d24'; ctx.lineWidth = 1
+  for (let x = 0; x < W; x += 60) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke() }
+  for (let y = 0; y < H; y += 60) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke() }
+  const g = ctx.createLinearGradient(0,0,W,0)
+  g.addColorStop(0,'#f25549'); g.addColorStop(1,'#ff8f86')
+  ctx.fillStyle = g; ctx.fillRect(0,0,W,6)
+}
+
+// ── Design A: 三欄版 ──────────────────────────────────────────────────────
+function drawDesignA(ctx, sessions, W, H) {
+  const C = ['#4a9eff','#f2c94c','#5edc8c']
+  drawGridBg(ctx, W, H)
+
+  // Logo
+  ctx.fillStyle = '#f25549'; roundRect(ctx, 40, 20, 54, 54, 9)
+  ctx.fillStyle = '#fff'; ctx.font = 'bold 20px "Noto Sans TC",sans-serif'
+  ctx.textAlign = 'center'; ctx.fillText('g0v', 67, 53); ctx.textAlign = 'left'
+  ctx.fillStyle = '#e8eaf0'; ctx.font = 'bold 24px "Noto Sans TC",sans-serif'
+  ctx.fillText('g0v Summit 2026', 106, 42)
+  ctx.fillStyle = '#6a6f88'; ctx.font = '14px "Noto Sans TC",sans-serif'
+  ctx.fillText('零時政府高峰會  ✦  2026.05.23–24', 106, 62)
+
+  // Headline
+  ctx.fillStyle = '#e8eaf0'; ctx.font = 'bold 36px "Noto Sans TC",sans-serif'
+  ctx.fillText('我最推薦的三場議程', 40, 128)
+
+  // CTA
+  ctx.fillStyle = '#1e2128'; roundRect(ctx, W-300, 18, 258, 48, 8)
+  ctx.font = '14px "Noto Sans TC",sans-serif'; ctx.textAlign = 'center'
+  ctx.fillStyle = '#8a8fa8'; ctx.fillText('你最推哪三場？', W-171, 40)
+  ctx.fillStyle = '#f25549'; ctx.font = 'bold 13px "Noto Sans TC",sans-serif'
+  ctx.fillText(SHARE_URL, W-171, 58); ctx.textAlign = 'left'
+
+  // 3 cards
+  const cY=152, cH=450, gap=20, cW=(W-80-gap*2)/3
+  sessions.forEach((s,i) => {
+    const x=40+i*(cW+gap), y=cY
+    ctx.fillStyle='#161920'; roundRect(ctx,x,y,cW,cH,12)
+    ctx.fillStyle=C[i]; roundRectTop(ctx,x,y,cW,6,12)
+
+    // number
+    ctx.fillStyle=C[i]; ctx.font='bold 28px "Noto Sans TC",sans-serif'
+    ctx.textAlign='left'; ctx.fillText(['①','②','③'][i], x+14, y+46)
+
+    // room badge
+    ctx.fillStyle='#252830'; roundRect(ctx,x+52,y+18,68,28,5)
+    ctx.fillStyle='#8a8fa8'; ctx.font='bold 15px "Noto Sans TC",sans-serif'
+    ctx.textAlign='center'; ctx.fillText(s.room, x+86, y+37); ctx.textAlign='left'
+
+    // time
+    ctx.fillStyle='#6a6f88'; ctx.font='15px "Noto Sans TC",sans-serif'
+    ctx.fillText(`${fmtDate(s.start)}  ${fmtTime(s.start)}–${fmtTime(s.end)}`, x+14, y+74)
+
+    // title — bigger
+    ctx.fillStyle='#e8eaf0'; ctx.font='bold 26px "Noto Sans TC",sans-serif'
+    const tLines=wrapText(ctx,s.title_zh, x+14, y+108, cW-28, 34)
+    const tEndY=y+108+tLines*34
+
+    // divider
+    ctx.strokeStyle='#252830'; ctx.lineWidth=1
+    ctx.beginPath(); ctx.moveTo(x+14,tEndY+12); ctx.lineTo(x+cW-14,tEndY+12); ctx.stroke()
+
+    // speakers
+    if (s.speakers.length) {
+      ctx.fillStyle='#8a8fa8'; ctx.font='16px "Noto Sans TC",sans-serif'
+      wrapText(ctx,'🎤 '+s.speakers.slice(0,3).join('・'), x+14, tEndY+34, cW-28, 26)
+    }
+
+    // tags
+    let tX=x+14, tY=y+cH-58
+    ctx.font='13px "Noto Sans TC",sans-serif'
+    s.tags.slice(0,3).forEach(tag => {
+      const tw=ctx.measureText(tag).width+16
+      if(tX+tw>x+cW-8) return
+      ctx.fillStyle='#252830'; roundRect(ctx,tX,tY,tw,24,4)
+      ctx.fillStyle='#6a6f88'; ctx.fillText(tag,tX+8,tY+17); tX+=tw+6
+    })
+  })
+
+  ctx.fillStyle='#3a3d4a'; ctx.font='bold 17px "Noto Sans TC",sans-serif'
+  ctx.textAlign='right'; ctx.fillText('#g0vSummit2026  #零時政府高峰會', W-40, H-16)
+  ctx.textAlign='left'
+}
+
+// ── Design B: 清單版 ──────────────────────────────────────────────────────
+function drawDesignB(ctx, sessions, W, H) {
+  const C = ['#4a9eff','#f2c94c','#5edc8c']
+  drawGridBg(ctx, W, H)
+
+  // Header
+  ctx.fillStyle='#f25549'; roundRect(ctx,40,14,46,46,8)
+  ctx.fillStyle='#fff'; ctx.font='bold 18px "Noto Sans TC",sans-serif'
+  ctx.textAlign='center'; ctx.fillText('g0v',63,43); ctx.textAlign='left'
+  ctx.fillStyle='#e8eaf0'; ctx.font='bold 22px "Noto Sans TC",sans-serif'
+  ctx.fillText('g0v Summit 2026', 98, 32)
+  ctx.fillStyle='#6a6f88'; ctx.font='13px "Noto Sans TC",sans-serif'
+  ctx.fillText('零時政府高峰會  ✦  2026.05.23–24', 98, 51)
+
+  ctx.fillStyle='#e8eaf0'; ctx.font='bold 30px "Noto Sans TC",sans-serif'
+  ctx.textAlign='right'; ctx.fillText('我最推薦的三場議程', W-40, 34)
+  ctx.fillStyle='#f25549'; ctx.font='bold 14px "Noto Sans TC",sans-serif'
+  ctx.fillText(SHARE_URL, W-40, 56); ctx.textAlign='left'
+
+  // 3 rows
+  const hdrH=74, gap=10
+  const rH=Math.floor((H-hdrH-gap*4)/3)
+
+  sessions.forEach((s,i) => {
+    const x=40, y=hdrH+gap+i*(rH+gap), w=W-80, h=rH
+
+    ctx.fillStyle='#161920'; roundRect(ctx,x,y,w,h,10)
+    ctx.fillStyle=C[i]; roundRectLeft(ctx,x,y,8,h,10)
+
+    // big number (centered vertically)
+    ctx.fillStyle=C[i]; ctx.font='bold 56px "Noto Sans TC",sans-serif'
+    ctx.textAlign='center'; ctx.fillText(['①','②','③'][i], x+72, y+h/2+20)
+    ctx.textAlign='left'
+
+    // vertical separator
+    ctx.strokeStyle='#252830'; ctx.lineWidth=1
+    ctx.beginPath(); ctx.moveTo(x+136,y+16); ctx.lineTo(x+136,y+h-16); ctx.stroke()
+
+    // room + time
+    ctx.fillStyle='#6a6f88'; ctx.font='16px "Noto Sans TC",sans-serif'
+    ctx.fillText(`${s.room}  ·  ${fmtDate(s.start)} ${fmtTime(s.start)}–${fmtTime(s.end)}`, x+152, y+34)
+
+    // title — big
+    ctx.fillStyle='#e8eaf0'; ctx.font='bold 30px "Noto Sans TC",sans-serif'
+    wrapText(ctx, s.title_zh, x+152, y+70, w-300, 38)
+
+    // speakers (right-aligned)
+    if (s.speakers.length) {
+      ctx.fillStyle='#8a8fa8'; ctx.font='15px "Noto Sans TC",sans-serif'
+      ctx.textAlign='right'
+      ctx.fillText('🎤 '+s.speakers.slice(0,3).join('・'), x+w-16, y+h-18)
+      ctx.textAlign='left'
+    }
+
+    // tags
+    let tX=x+152, tY=y+h-40
+    ctx.font='13px "Noto Sans TC",sans-serif'
+    s.tags.slice(0,4).forEach(tag => {
+      const tw=ctx.measureText(tag).width+14
+      if(tX+tw>x+w-200) return
+      ctx.fillStyle='#252830'; roundRect(ctx,tX,tY,tw,22,4)
+      ctx.fillStyle='#6a6f88'; ctx.fillText(tag,tX+7,tY+16); tX+=tw+6
+    })
+  })
+
+  ctx.fillStyle='#3a3d4a'; ctx.font='bold 15px "Noto Sans TC",sans-serif'
+  ctx.textAlign='right'; ctx.fillText('#g0vSummit2026  #零時政府高峰會', W-40, H-10)
+  ctx.textAlign='left'
+}
+
+// ── Design C: 海報版 ──────────────────────────────────────────────────────
+function drawDesignC(ctx, sessions, W, H) {
+  const C = ['#4a9eff','#f2c94c','#5edc8c']
+  const BG = ['rgba(74,158,255,0.09)','rgba(242,201,76,0.09)','rgba(94,220,140,0.09)']
+
+  // Diagonal-line bg
+  ctx.fillStyle='#080a0f'; ctx.fillRect(0,0,W,H)
+  ctx.strokeStyle='#111318'; ctx.lineWidth=1
+  for (let i=-H; i<W+H; i+=50) {
+    ctx.beginPath(); ctx.moveTo(i,0); ctx.lineTo(i+H,H); ctx.stroke()
+  }
+  const g=ctx.createLinearGradient(0,0,W,0)
+  g.addColorStop(0,'#f25549'); g.addColorStop(0.5,'#ff8f86'); g.addColorStop(1,'#f25549')
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,7)
+
+  // Top bar
+  ctx.fillStyle='#f25549'; roundRect(ctx,40,16,44,44,8)
+  ctx.fillStyle='#fff'; ctx.font='bold 17px "Noto Sans TC",sans-serif'
+  ctx.textAlign='center'; ctx.fillText('g0v',62,44); ctx.textAlign='left'
+  ctx.fillStyle='#e8eaf0'; ctx.font='bold 26px "Noto Sans TC",sans-serif'
+  ctx.fillText('我最推薦的三場 g0v Summit 2026 議程', 96, 36)
+  ctx.fillStyle='#6a6f88'; ctx.font='13px "Noto Sans TC",sans-serif'
+  ctx.fillText('零時政府高峰會  ✦  2026.05.23–24', 96, 54)
+  ctx.fillStyle='#f25549'; ctx.font='bold 13px "Noto Sans TC",sans-serif'
+  ctx.textAlign='right'; ctx.fillText(SHARE_URL, W-40, 36)
+  ctx.fillStyle='#3a3d4a'; ctx.font='bold 13px "Noto Sans TC",sans-serif'
+  ctx.fillText('#g0vSummit2026', W-40, 56); ctx.textAlign='left'
+
+  // 3 tall cards
+  const cY=74, cH=H-cY-12, gap=16, cW=(W-80-gap*2)/3
+  sessions.forEach((s,i) => {
+    const x=40+i*(cW+gap), y=cY
+    ctx.fillStyle='#0f1118'; roundRect(ctx,x,y,cW,cH,14)
+    ctx.fillStyle=BG[i]; roundRect(ctx,x,y,cW,cH,14)
+    ctx.fillStyle=C[i]; roundRectTop(ctx,x,y,cW,7,14)
+
+    // giant number
+    ctx.fillStyle=C[i]; ctx.font='bold 76px "Noto Sans TC",sans-serif'
+    ctx.textAlign='center'; ctx.fillText(['①','②','③'][i], x+cW/2, y+94)
+
+    // room + time
+    ctx.fillStyle='#6a6f88'; ctx.font='15px "Noto Sans TC",sans-serif'
+    ctx.fillText(`${s.room}  ${fmtDate(s.start)} ${fmtTime(s.start)}–${fmtTime(s.end)}`, x+cW/2, y+120)
+
+    // title — big, centered
+    ctx.fillStyle='#e8eaf0'; ctx.font='bold 28px "Noto Sans TC",sans-serif'
+    wrapText(ctx, s.title_zh, x+cW/2, y+162, cW-40, 36)
+
+    // speakers
+    if (s.speakers.length) {
+      ctx.fillStyle='#6a6f88'; ctx.font='15px "Noto Sans TC",sans-serif'
+      ctx.fillText(s.speakers.slice(0,3).join(' · '), x+cW/2, y+cH-44)
+    }
+
+    // tags
+    ctx.font='13px "Noto Sans TC",sans-serif'; ctx.textAlign='left'
+    const tags=s.tags.slice(0,3)
+    const totalW=tags.reduce((sum,t)=>sum+ctx.measureText(t).width+16,0)+(tags.length-1)*6
+    let tX=x+(cW-totalW)/2, tY=y+cH-66
+    tags.forEach(tag => {
+      const tw=ctx.measureText(tag).width+16
+      ctx.fillStyle='rgba(255,255,255,0.06)'; roundRect(ctx,tX,tY,tw,24,5)
+      ctx.fillStyle='#6a6f88'; ctx.fillText(tag,tX+8,tY+17); tX+=tw+6
+    })
+    ctx.textAlign='left'
+  })
 }
 
 async function generateImage() {
@@ -911,174 +1179,11 @@ async function generateImage() {
   const canvas = document.getElementById('shareCanvas')
   const ctx = canvas.getContext('2d')
   const W = 1200, H = 630
-  canvas.width = W
-  canvas.height = H
-
-  // Background
-  ctx.fillStyle = '#0d0f14'
-  ctx.fillRect(0, 0, W, H)
-
-  // Grid lines decoration
-  ctx.strokeStyle = '#1a1d24'
-  ctx.lineWidth = 1
-  for (let x = 0; x < W; x += 60) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke() }
-  for (let y = 0; y < H; y += 60) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke() }
-
-  // Brand gradient bar at top
-  const grad = ctx.createLinearGradient(0, 0, W, 0)
-  grad.addColorStop(0, '#f25549')
-  grad.addColorStop(1, '#ff8f86')
-  ctx.fillStyle = grad
-  ctx.fillRect(0, 0, W, 5)
-
-  // Logo area (top-left)
-  ctx.fillStyle = '#f25549'
-  roundRect(ctx, 40, 22, 58, 58, 10)
-  ctx.fillStyle = '#fff'
-  ctx.font = 'bold 22px "Noto Sans TC", sans-serif'
-  ctx.textAlign = 'center'
-  ctx.fillText('g0v', 69, 57)
-  ctx.fillStyle = '#e8eaf0'
-  ctx.textAlign = 'left'
-  ctx.font = 'bold 26px "Noto Sans TC", sans-serif'
-  ctx.fillText('g0v Summit 2026', 112, 46)
-  ctx.fillStyle = '#8a8fa8'
-  ctx.font = '16px "Noto Sans TC", sans-serif'
-  ctx.fillText('零時政府高峰會  ✦  2026.05.23–24', 112, 70)
-
-  // Headline
-  ctx.fillStyle = '#e8eaf0'
-  ctx.font = 'bold 36px "Noto Sans TC", sans-serif'
-  ctx.textAlign = 'left'
-  ctx.fillText('我最推薦的三場議程', 40, 132)
-
-  // CTA badge (top-right)
-  ctx.fillStyle = '#1e2128'
-  roundRect(ctx, W - 300, 20, 260, 50, 8)
-  ctx.fillStyle = '#8a8fa8'
-  ctx.font = '15px "Noto Sans TC", sans-serif'
-  ctx.textAlign = 'center'
-  ctx.fillText('你最推哪三場？', W - 170, 42)
-  ctx.fillStyle = '#f25549'
-  ctx.font = 'bold 14px "Noto Sans TC", sans-serif'
-  ctx.fillText(SHARE_URL, W - 170, 62)
-  ctx.textAlign = 'left'
-
-  // Draw 3 cards
-  const cardY = 156
-  const cardH = 446
-  const gap = 20
-  const cardW = (W - 80 - gap * 2) / 3
-  const colors = ['#4a9eff', '#f2c94c', '#5edc8c']
-
-  sessions.forEach((s, i) => {
-    const x = 40 + i * (cardW + gap)
-    const y = cardY
-
-    // Card background
-    ctx.fillStyle = '#161920'
-    roundRect(ctx, x, y, cardW, cardH, 12)
-
-    // Colored top accent
-    ctx.fillStyle = colors[i]
-    roundRectTop(ctx, x, y, cardW, 6, 12)
-
-    // Number badge
-    ctx.fillStyle = colors[i]
-    ctx.font = 'bold 26px "Noto Sans TC", sans-serif'
-    ctx.textAlign = 'left'
-    ctx.fillText(['①','②','③'][i], x + 16, y + 44)
-
-    // Room badge
-    ctx.fillStyle = '#1e2128'
-    roundRect(ctx, x + 52, y + 18, 70, 30, 5)
-    ctx.fillStyle = '#8a8fa8'
-    ctx.font = 'bold 15px "Noto Sans TC", sans-serif'
-    ctx.textAlign = 'center'
-    ctx.fillText(s.room, x + 87, y + 38)
-    ctx.textAlign = 'left'
-
-    // Time
-    ctx.fillStyle = '#8a8fa8'
-    ctx.font = '15px "Noto Sans TC", sans-serif'
-    ctx.fillText(`${fmtDate(s.start)}  ${fmtTime(s.start)}–${fmtTime(s.end)}`, x + 16, y + 76)
-
-    // Title
-    ctx.fillStyle = '#e8eaf0'
-    ctx.font = `bold 20px "Noto Sans TC", sans-serif`
-    const titleLines = wrapText(ctx, s.title_zh, x + 16, y + 106, cardW - 32, 30)
-    const titleEndY = y + 106 + titleLines * 30
-
-    // Divider
-    ctx.strokeStyle = '#2a2d38'
-    ctx.lineWidth = 1
-    ctx.beginPath()
-    ctx.moveTo(x + 16, titleEndY + 14)
-    ctx.lineTo(x + cardW - 16, titleEndY + 14)
-    ctx.stroke()
-
-    // Speakers
-    if (s.speakers.length) {
-      ctx.fillStyle = '#8a8fa8'
-      ctx.font = '16px "Noto Sans TC", sans-serif'
-      const speakerText = '🎤 ' + s.speakers.slice(0, 3).join('・')
-      wrapText(ctx, speakerText, x + 16, titleEndY + 36, cardW - 32, 26)
-    }
-
-    // Tags
-    let tagX = x + 16
-    let tagY = y + cardH - 62
-    ctx.font = '14px "Noto Sans TC", sans-serif'
-    s.tags.slice(0, 3).forEach(tag => {
-      const tw = ctx.measureText(tag).width + 18
-      if (tagX + tw > x + cardW - 8) { tagX = x + 16; tagY += 28 }
-      ctx.fillStyle = '#1e2128'
-      roundRect(ctx, tagX, tagY, tw, 26, 5)
-      ctx.fillStyle = '#8a8fa8'
-      ctx.textAlign = 'left'
-      ctx.fillText(tag, tagX + 9, tagY + 18)
-      tagX += tw + 6
-    })
-  })
-
-  // Hashtag footer
-  ctx.fillStyle = '#3a3d4a'
-  ctx.font = 'bold 18px "Noto Sans TC", sans-serif'
-  ctx.textAlign = 'right'
-  ctx.fillText('#g0vSummit2026  #零時政府高峰會', W - 40, H - 16)
-  ctx.textAlign = 'left'
-
-  // Update download link
-  const dlBtn = document.getElementById('downloadBtn')
-  dlBtn.href = canvas.toDataURL('image/png')
-}
-
-function roundRect(ctx, x, y, w, h, r) {
-  ctx.beginPath()
-  ctx.moveTo(x + r, y)
-  ctx.lineTo(x + w - r, y)
-  ctx.quadraticCurveTo(x + w, y, x + w, y + r)
-  ctx.lineTo(x + w, y + h - r)
-  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h)
-  ctx.lineTo(x + r, y + h)
-  ctx.quadraticCurveTo(x, y + h, x, y + h - r)
-  ctx.lineTo(x, y + r)
-  ctx.quadraticCurveTo(x, y, x + r, y)
-  ctx.closePath()
-  ctx.fill()
-}
-
-function roundRectTop(ctx, x, y, w, h, r) {
-  ctx.beginPath()
-  ctx.moveTo(x + r, y)
-  ctx.lineTo(x + w - r, y)
-  ctx.quadraticCurveTo(x + w, y, x + w, y + r)
-  ctx.lineTo(x + w, y + h)
-  ctx.lineTo(x, y + h)
-  ctx.lineTo(x, y + r)
-  ctx.quadraticCurveTo(x, y, x + r, y)
-  ctx.closePath()
-  ctx.fill()
+  canvas.width = W; canvas.height = H
+  if (currentDesign === 'B') drawDesignB(ctx, sessions, W, H)
+  else if (currentDesign === 'C') drawDesignC(ctx, sessions, W, H)
+  else drawDesignA(ctx, sessions, W, H)
+  document.getElementById('downloadBtn').href = canvas.toDataURL('image/png')
 }
 
 // ── Gen modal ──────────────────────────────────────────────────────────────
@@ -1088,6 +1193,14 @@ async function openGenModal() {
   document.getElementById('copyNote').style.display = 'none'
   await generateImage()
 }
+
+document.querySelectorAll('.design-tab').forEach(btn => {
+  btn.addEventListener('click', async () => {
+    currentDesign = btn.dataset.design
+    document.querySelectorAll('.design-tab').forEach(b => b.classList.toggle('active', b === btn))
+    await generateImage()
+  })
+})
 
 document.getElementById('genClose').addEventListener('click', () => {
   document.getElementById('genModal').classList.remove('open')
