@@ -1,0 +1,1148 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>推薦議程 — g0v Summit 2026</title>
+  <meta name="description" content="選出你最想推薦的三場議程，生成分享圖片！" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0d0f14;
+      --bg2: #161920;
+      --bg3: #1e2128;
+      --brand: #f25549;
+      --brand-light: #ff8f86;
+      --text: #e8eaf0;
+      --text-muted: #8a8fa8;
+      --border: #2a2d38;
+      --selected-border: #f25549;
+      --tag-bg: #1e2128;
+      --tag-text: #9ca3c0;
+      --radius: 12px;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Noto Sans TC', system-ui, sans-serif;
+      min-height: 100vh;
+    }
+
+    /* ── Header ── */
+    .site-header {
+      background: var(--bg2);
+      border-bottom: 1px solid var(--border);
+      padding: 20px 24px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .header-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+    }
+    .logo-mark {
+      width: 36px;
+      height: 36px;
+      background: var(--brand);
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 14px;
+      color: white;
+      letter-spacing: -0.5px;
+      flex-shrink: 0;
+    }
+    .logo-text {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.2;
+    }
+    .logo-sub {
+      font-size: 11px;
+      font-weight: 400;
+      color: var(--text-muted);
+    }
+    .header-title {
+      font-size: 15px;
+      color: var(--text-muted);
+      border-left: 1px solid var(--border);
+      padding-left: 16px;
+    }
+
+    .pick-counter {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .pick-label {
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+    .pick-dots {
+      display: flex;
+      gap: 6px;
+    }
+    .pick-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 2px solid var(--border);
+      background: transparent;
+      transition: all 0.2s;
+    }
+    .pick-dot.filled {
+      background: var(--brand);
+      border-color: var(--brand);
+    }
+
+    .gen-btn {
+      background: var(--brand);
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+      white-space: nowrap;
+      font-family: inherit;
+    }
+    .gen-btn:hover { background: var(--brand-light); }
+    .gen-btn:active { transform: scale(0.97); }
+    .gen-btn:disabled { background: var(--border); color: var(--text-muted); cursor: not-allowed; transform: none; }
+
+    /* ── Main ── */
+    .main {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 24px 24px 80px;
+    }
+
+    .intro {
+      margin-bottom: 28px;
+      text-align: center;
+      padding: 32px 20px;
+    }
+    .intro h1 {
+      font-size: clamp(22px, 4vw, 32px);
+      font-weight: 700;
+      margin-bottom: 10px;
+      line-height: 1.4;
+    }
+    .intro h1 span { color: var(--brand); }
+    .intro p {
+      color: var(--text-muted);
+      font-size: 15px;
+      line-height: 1.8;
+    }
+
+    /* ── Filters ── */
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 24px;
+      align-items: center;
+    }
+    .search-input {
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 14px;
+      padding: 9px 14px;
+      width: 240px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .search-input:focus { border-color: var(--brand); }
+    .search-input::placeholder { color: var(--text-muted); }
+
+    .filter-group {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .filter-btn {
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 13px;
+      padding: 6px 14px;
+      transition: all 0.2s;
+    }
+    .filter-btn:hover { border-color: var(--brand); color: var(--text); }
+    .filter-btn.active { background: var(--brand); border-color: var(--brand); color: white; }
+
+    .count-label {
+      margin-left: auto;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    /* ── Session grid ── */
+    .sessions-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 16px;
+    }
+
+    .session-card {
+      background: var(--bg2);
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      cursor: pointer;
+      padding: 18px;
+      transition: border-color 0.2s, transform 0.15s, box-shadow 0.2s;
+      user-select: none;
+      position: relative;
+    }
+    .session-card:hover {
+      border-color: #3a3d4a;
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+    }
+    .session-card.selected {
+      border-color: var(--selected-border);
+      box-shadow: 0 0 0 1px var(--selected-border), 0 8px 24px rgba(242,85,73,0.15);
+    }
+    .session-card.selected::before {
+      content: '✓';
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      width: 24px;
+      height: 24px;
+      background: var(--brand);
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: 13px;
+      color: white;
+      font-weight: 700;
+    }
+    .session-card.dimmed {
+      opacity: 0.35;
+      transform: none;
+    }
+
+    .session-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .room-badge {
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      color: var(--text-muted);
+      letter-spacing: 0.5px;
+    }
+    .time-text {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .day-dot {
+      margin-left: auto;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .day-dot.day1 { background: #4a9eff; }
+    .day-dot.day2 { background: #f2c94c; }
+
+    .session-title {
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.5;
+      margin-bottom: 8px;
+    }
+    .session-speakers {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+    .session-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .tag {
+      background: var(--tag-bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      font-size: 11px;
+      padding: 2px 7px;
+      color: var(--tag-text);
+    }
+
+    /* ── Empty state ── */
+    .empty {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--text-muted);
+      display: none;
+    }
+    .empty.visible { display: block; }
+
+    /* ── Loading ── */
+    .loading {
+      text-align: center;
+      padding: 80px 20px;
+      color: var(--text-muted);
+    }
+    .spinner {
+      width: 40px;
+      height: 40px;
+      border: 3px solid var(--border);
+      border-top-color: var(--brand);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin: 0 auto 16px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Bottom bar (mobile) ── */
+    .bottom-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--bg2);
+      border-top: 1px solid var(--border);
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      z-index: 99;
+    }
+    .bottom-picks {
+      display: flex;
+      gap: 8px;
+      flex: 1;
+      min-width: 0;
+    }
+    .bottom-pick-chip {
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 11px;
+      padding: 5px 8px;
+      flex: 1;
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: var(--text-muted);
+    }
+    .bottom-pick-chip.active {
+      border-color: var(--brand);
+      color: var(--text);
+    }
+
+    /* ── Modal ── */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.75);
+      z-index: 200;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      backdrop-filter: blur(4px);
+    }
+    .modal-overlay.open { display: flex; }
+    .modal-box {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      max-width: 640px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 32px;
+      position: relative;
+    }
+    .modal-close {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      background: var(--bg3);
+      border: none;
+      color: var(--text-muted);
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 18px;
+      display: grid;
+      place-items: center;
+      font-family: inherit;
+      transition: color 0.2s;
+    }
+    .modal-close:hover { color: var(--text); }
+    .modal-title {
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.5;
+      margin-bottom: 12px;
+      padding-right: 40px;
+    }
+    .modal-info {
+      color: var(--text-muted);
+      font-size: 13px;
+      margin-bottom: 16px;
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .modal-desc {
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.8;
+      white-space: pre-wrap;
+      border-top: 1px solid var(--border);
+      padding-top: 16px;
+      margin-top: 8px;
+      max-height: 300px;
+      overflow-y: auto;
+    }
+    .modal-footer {
+      margin-top: 20px;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .modal-select-btn {
+      background: var(--brand);
+      color: white;
+      border: none;
+      padding: 10px 24px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background 0.2s;
+    }
+    .modal-select-btn:hover { background: var(--brand-light); }
+    .modal-select-btn.deselect { background: var(--bg3); color: var(--text-muted); border: 1px solid var(--border); }
+    .modal-select-btn.deselect:hover { border-color: var(--brand); color: var(--text); }
+
+    /* ── Generate modal ── */
+    .gen-modal-box {
+      max-width: 800px;
+    }
+    .canvas-wrap {
+      margin: 20px 0;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #000;
+      line-height: 0;
+    }
+    .canvas-wrap canvas {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    .gen-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .dl-btn {
+      background: var(--brand);
+      color: white;
+      border: none;
+      padding: 11px 24px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background 0.2s;
+      text-decoration: none;
+      display: inline-block;
+    }
+    .dl-btn:hover { background: var(--brand-light); }
+    .copy-btn {
+      background: var(--bg3);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 11px 24px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.2s;
+    }
+    .copy-btn:hover { border-color: var(--brand); color: var(--brand); }
+    .copy-note {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 10px;
+      line-height: 1.6;
+    }
+
+    @media (max-width: 600px) {
+      .header-title { display: none; }
+      .pick-label { display: none; }
+      .search-input { width: 100%; }
+      .count-label { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Header -->
+<header class="site-header">
+  <div class="header-inner">
+    <a class="logo" href="https://summit.g0v.tw" target="_blank" rel="noopener">
+      <div class="logo-mark">g0v</div>
+      <div>
+        <div class="logo-text">Summit 2026</div>
+        <div class="logo-sub">零時政府高峰會</div>
+      </div>
+    </a>
+    <span class="header-title">議程推薦卡</span>
+    <div class="pick-counter">
+      <span class="pick-label">已選</span>
+      <div class="pick-dots">
+        <div class="pick-dot" id="dot0"></div>
+        <div class="pick-dot" id="dot1"></div>
+        <div class="pick-dot" id="dot2"></div>
+      </div>
+      <button class="gen-btn" id="genBtn" disabled>生成分享圖</button>
+    </div>
+  </div>
+</header>
+
+<!-- Main -->
+<main class="main">
+  <div class="intro">
+    <h1>你最推薦哪 <span>三場</span> 議程？</h1>
+    <p>從下方瀏覽 g0v Summit 2026 的所有議程<br>挑出三場你最想推薦的，生成一張分享圖片，讓更多人知道！</p>
+  </div>
+
+  <div class="filters" id="filters">
+    <input type="search" class="search-input" id="searchInput" placeholder="搜尋議程、講者、標籤…" />
+    <div class="filter-group" id="dayFilters">
+      <button class="filter-btn active" data-day="all">全部</button>
+      <button class="filter-btn" data-day="2026-05-23">Day 1（5/23）</button>
+      <button class="filter-btn" data-day="2026-05-24">Day 2（5/24）</button>
+    </div>
+    <div class="filter-group" id="roomFilters"></div>
+    <span class="count-label" id="countLabel"></span>
+  </div>
+
+  <div class="loading" id="loading">
+    <div class="spinner"></div>
+    <p>載入議程中…</p>
+  </div>
+
+  <div class="sessions-grid" id="sessionsGrid"></div>
+  <div class="empty" id="emptyState">找不到符合的議程 🔍</div>
+</main>
+
+<!-- Bottom bar -->
+<div class="bottom-bar">
+  <div class="bottom-picks" id="bottomPicks">
+    <div class="bottom-pick-chip" id="chip0">選擇第 1 場</div>
+    <div class="bottom-pick-chip" id="chip1">選擇第 2 場</div>
+    <div class="bottom-pick-chip" id="chip2">選擇第 3 場</div>
+  </div>
+  <button class="gen-btn" id="genBtnMobile" disabled>生成</button>
+</div>
+
+<!-- Session detail modal -->
+<div class="modal-overlay" id="detailModal">
+  <div class="modal-box">
+    <button class="modal-close" id="detailClose">✕</button>
+    <div class="modal-title" id="detailTitle"></div>
+    <div class="modal-info" id="detailInfo"></div>
+    <div class="modal-tags" id="detailTags"></div>
+    <div class="modal-desc" id="detailDesc"></div>
+    <div class="modal-footer">
+      <button class="modal-select-btn" id="detailSelectBtn"></button>
+    </div>
+  </div>
+</div>
+
+<!-- Generate modal -->
+<div class="modal-overlay" id="genModal">
+  <div class="modal-box gen-modal-box">
+    <button class="modal-close" id="genClose">✕</button>
+    <h2 style="font-size:20px;font-weight:700;margin-bottom:6px;">你的議程推薦卡</h2>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:4px;">下載圖片後發布到社群媒體，再邀請朋友來挑選他們最推薦的三場！</p>
+    <div class="canvas-wrap">
+      <canvas id="shareCanvas" width="1200" height="630"></canvas>
+    </div>
+    <div class="gen-actions">
+      <a class="dl-btn" id="downloadBtn" download="g0v-summit-2026-picks.png">⬇ 下載圖片</a>
+      <button class="copy-btn" id="copyTextBtn">複製貼文文案</button>
+    </div>
+    <p class="copy-note" id="copyNote">貼文文案已複製！可以直接貼到 Facebook 或 X (Twitter) 的發文框中。</p>
+  </div>
+</div>
+
+<script>
+// ── Data ──────────────────────────────────────────────────────────────────
+const SHEET_CSV = 'https://docs.google.com/spreadsheets/d/1jD0RtB_J4XxcwbgABtHJWo6XECffTLP6_bgzrcy_rqo/export?format=csv&gid=0'
+const SHARE_URL = location.href.split('?')[0]
+
+let allSessions = []
+let filteredSessions = []
+let selectedIds = new Set()
+let activeDay = 'all'
+let activeRoom = 'all'
+let searchQuery = ''
+let detailSession = null
+
+// ── CSV Parser ─────────────────────────────────────────────────────────────
+function parseCSV(text) {
+  const rows = []
+  let i = 0
+  while (i < text.length) {
+    const row = []
+    while (i < text.length && text[i] !== '\n') {
+      if (text[i] === '"') {
+        i++
+        let cell = ''
+        while (i < text.length) {
+          if (text[i] === '"' && text[i+1] === '"') { cell += '"'; i += 2 }
+          else if (text[i] === '"') { i++; break }
+          else { cell += text[i++] }
+        }
+        row.push(cell)
+        if (text[i] === ',') i++
+      } else {
+        let cell = ''
+        while (i < text.length && text[i] !== ',' && text[i] !== '\n') cell += text[i++]
+        row.push(cell)
+        if (text[i] === ',') i++
+      }
+    }
+    if (text[i] === '\n') i++
+    rows.push(row)
+  }
+  return rows
+}
+
+function parseSessions(csv) {
+  const rows = parseCSV(csv)
+  const headers = rows[0]  // row 0 = column names
+  // row 1 = human descriptions (skip), data starts at row 2
+  const sessions = []
+  for (let i = 2; i < rows.length; i++) {
+    const r = rows[i]
+    if (!r[0] || r[0].startsWith('UUID')) continue
+    const get = (col) => (r[headers.indexOf(col)] || '').trim()
+    const speakers = ['speaker1','speaker2','speaker3','speaker4','speaker5','speaker6','speaker7']
+      .map(k => get(k)).filter(Boolean)
+    const tags = ['tag1','tag2','tag3','tag4','tag5','tag6','tag7','tag8','tag9']
+      .map(k => get(k)).filter(Boolean)
+    const type = get('type')
+    if (type === 'R' || type === 'L') continue  // skip rest/lightning-only placeholders
+    const start = get('start')
+    const end = get('end')
+    if (!start || !get('title_zh')) continue
+    sessions.push({
+      id: get('id'),
+      title_zh: get('title_zh'),
+      title_en: get('title_en'),
+      description_zh: get('description_zh'),
+      description_en: get('description_en'),
+      type,
+      room: get('room'),
+      start,
+      end,
+      speakers,
+      tags,
+      language: get('language'),
+    })
+  }
+  return sessions
+}
+
+function fmtTime(iso) {
+  if (!iso) return ''
+  const d = new Date(iso)
+  return d.toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit', hour12: false })
+}
+
+function fmtDate(iso) {
+  if (!iso) return ''
+  const d = new Date(iso)
+  const m = d.getMonth() + 1, day = d.getDate()
+  return `${m}/${day}`
+}
+
+function getDay(iso) {
+  return iso ? iso.slice(0, 10) : ''
+}
+
+// ── Render ─────────────────────────────────────────────────────────────────
+function renderFilters() {
+  const rooms = [...new Set(allSessions.map(s => s.room).filter(Boolean))].sort()
+  const rf = document.getElementById('roomFilters')
+  rf.innerHTML = `<button class="filter-btn active" data-room="all">所有場地</button>`
+  rooms.forEach(room => {
+    const btn = document.createElement('button')
+    btn.className = 'filter-btn'
+    btn.dataset.room = room
+    btn.textContent = room
+    rf.appendChild(btn)
+  })
+  rf.addEventListener('click', e => {
+    const btn = e.target.closest('.filter-btn[data-room]')
+    if (!btn) return
+    activeRoom = btn.dataset.room
+    rf.querySelectorAll('.filter-btn').forEach(b => b.classList.toggle('active', b === btn))
+    applyFilters()
+  })
+}
+
+function applyFilters() {
+  const q = searchQuery.toLowerCase()
+  filteredSessions = allSessions.filter(s => {
+    if (activeDay !== 'all' && !s.start.startsWith(activeDay)) return false
+    if (activeRoom !== 'all' && s.room !== activeRoom) return false
+    if (q) {
+      const haystack = [s.title_zh, s.title_en, ...s.speakers, ...s.tags].join(' ').toLowerCase()
+      if (!haystack.includes(q)) return false
+    }
+    return true
+  })
+  renderGrid()
+}
+
+function renderGrid() {
+  const grid = document.getElementById('sessionsGrid')
+  const empty = document.getElementById('emptyState')
+  const count = document.getElementById('countLabel')
+  count.textContent = `${filteredSessions.length} 場議程`
+
+  if (filteredSessions.length === 0) {
+    grid.innerHTML = ''
+    empty.classList.add('visible')
+    return
+  }
+  empty.classList.remove('visible')
+
+  grid.innerHTML = ''
+  filteredSessions.forEach(s => {
+    const isSelected = selectedIds.has(s.id)
+    const isDimmed = selectedIds.size >= 3 && !isSelected
+    const day = getDay(s.start)
+    const isDay1 = day === '2026-05-23'
+    const card = document.createElement('div')
+    card.className = `session-card${isSelected ? ' selected' : ''}${isDimmed ? ' dimmed' : ''}`
+    card.dataset.id = s.id
+    card.innerHTML = `
+      <div class="session-meta">
+        <span class="room-badge">${s.room}</span>
+        <span class="time-text">${fmtDate(s.start)} ${fmtTime(s.start)}–${fmtTime(s.end)}</span>
+        <span class="day-dot ${isDay1 ? 'day1' : 'day2'}" title="${isDay1 ? 'Day 1' : 'Day 2'}"></span>
+      </div>
+      <div class="session-title">${s.title_zh}</div>
+      ${s.speakers.length ? `<div class="session-speakers">${s.speakers.join('・')}</div>` : ''}
+      <div class="session-tags">${s.tags.map(t => `<span class="tag">${t}</span>`).join('')}</div>
+    `
+    card.addEventListener('click', () => openDetail(s))
+    grid.appendChild(card)
+  })
+}
+
+// ── Selection ──────────────────────────────────────────────────────────────
+function toggleSelect(id) {
+  if (selectedIds.has(id)) {
+    selectedIds.delete(id)
+  } else {
+    if (selectedIds.size >= 3) return false
+    selectedIds.add(id)
+  }
+  updateUI()
+  return true
+}
+
+function updateUI() {
+  // dots
+  const dots = [0,1,2]
+  const sel = [...selectedIds]
+  dots.forEach((_, i) => {
+    document.getElementById(`dot${i}`).classList.toggle('filled', i < sel.length)
+  })
+  // gen btn
+  const enough = selectedIds.size === 3
+  document.getElementById('genBtn').disabled = !enough
+  document.getElementById('genBtnMobile').disabled = !enough
+  // chips
+  const sessions = allSessions.filter(s => selectedIds.has(s.id))
+  ;[0,1,2].forEach(i => {
+    const chip = document.getElementById(`chip${i}`)
+    if (sessions[i]) {
+      chip.textContent = sessions[i].title_zh
+      chip.classList.add('active')
+    } else {
+      chip.textContent = `選擇第 ${i+1} 場`
+      chip.classList.remove('active')
+    }
+  })
+  // re-render grid dimming
+  document.querySelectorAll('.session-card').forEach(card => {
+    const id = card.dataset.id
+    const isSelected = selectedIds.has(id)
+    const isDimmed = selectedIds.size >= 3 && !isSelected
+    card.classList.toggle('selected', isSelected)
+    card.classList.toggle('dimmed', isDimmed)
+  })
+}
+
+// ── Detail modal ───────────────────────────────────────────────────────────
+function openDetail(s) {
+  detailSession = s
+  document.getElementById('detailTitle').textContent = s.title_zh
+  document.getElementById('detailInfo').innerHTML = `
+    <span>📍 ${s.room}</span>
+    <span>🕐 ${fmtDate(s.start)} ${fmtTime(s.start)}–${fmtTime(s.end)}</span>
+    ${s.speakers.length ? `<span>🎤 ${s.speakers.join('・')}</span>` : ''}
+    ${s.language ? `<span>🌐 ${s.language}</span>` : ''}
+  `
+  document.getElementById('detailTags').innerHTML = s.tags.map(t => `<span class="tag" style="margin:0 4px 4px 0">${t}</span>`).join('')
+  document.getElementById('detailDesc').textContent = s.description_zh || '（無議程說明）'
+  updateDetailBtn()
+  document.getElementById('detailModal').classList.add('open')
+  document.body.style.overflow = 'hidden'
+}
+
+function updateDetailBtn() {
+  const btn = document.getElementById('detailSelectBtn')
+  if (!detailSession) return
+  const isSelected = selectedIds.has(detailSession.id)
+  if (isSelected) {
+    btn.textContent = '取消選擇'
+    btn.classList.add('deselect')
+  } else {
+    btn.textContent = selectedIds.size >= 3 ? '已選滿三場（請先取消一場）' : '加入推薦'
+    btn.classList.remove('deselect')
+    btn.disabled = selectedIds.size >= 3
+  }
+}
+
+function closeDetail() {
+  document.getElementById('detailModal').classList.remove('open')
+  document.body.style.overflow = ''
+  detailSession = null
+}
+
+document.getElementById('detailClose').addEventListener('click', closeDetail)
+document.getElementById('detailModal').addEventListener('click', e => {
+  if (e.target === e.currentTarget) closeDetail()
+})
+document.getElementById('detailSelectBtn').addEventListener('click', () => {
+  if (!detailSession) return
+  toggleSelect(detailSession.id)
+  updateDetailBtn()
+})
+
+// ── Generate image ─────────────────────────────────────────────────────────
+function buildShareText(sessions) {
+  const lines = sessions.map((s, i) =>
+    `${['①','②','③'][i]} ${s.title_zh}（${fmtDate(s.start)} ${fmtTime(s.start)} @ ${s.room}）`
+  )
+  return `我最推薦的 #g0vSummit2026 三場議程：\n\n${lines.join('\n')}\n\n你最推哪三場？→ ${SHARE_URL}`
+}
+
+function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
+  const chars = text.split('')
+  let line = ''
+  const lines = []
+  for (const ch of chars) {
+    const test = line + ch
+    if (ctx.measureText(test).width > maxWidth && line) {
+      lines.push(line)
+      line = ch
+    } else {
+      line = test
+    }
+  }
+  if (line) lines.push(line)
+  lines.forEach((l, i) => ctx.fillText(l, x, y + i * lineHeight))
+  return lines.length
+}
+
+async function generateImage() {
+  const sessions = allSessions.filter(s => selectedIds.has(s.id))
+  const canvas = document.getElementById('shareCanvas')
+  const ctx = canvas.getContext('2d')
+  const W = 1200, H = 630
+  canvas.width = W
+  canvas.height = H
+
+  // Background
+  ctx.fillStyle = '#0d0f14'
+  ctx.fillRect(0, 0, W, H)
+
+  // Grid lines decoration
+  ctx.strokeStyle = '#1a1d24'
+  ctx.lineWidth = 1
+  for (let x = 0; x < W; x += 60) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke() }
+  for (let y = 0; y < H; y += 60) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke() }
+
+  // Brand gradient bar at top
+  const grad = ctx.createLinearGradient(0, 0, W, 0)
+  grad.addColorStop(0, '#f25549')
+  grad.addColorStop(1, '#ff8f86')
+  ctx.fillStyle = grad
+  ctx.fillRect(0, 0, W, 5)
+
+  // Logo area (top-left)
+  ctx.fillStyle = '#f25549'
+  roundRect(ctx, 40, 22, 58, 58, 10)
+  ctx.fillStyle = '#fff'
+  ctx.font = 'bold 22px "Noto Sans TC", sans-serif'
+  ctx.textAlign = 'center'
+  ctx.fillText('g0v', 69, 57)
+  ctx.fillStyle = '#e8eaf0'
+  ctx.textAlign = 'left'
+  ctx.font = 'bold 26px "Noto Sans TC", sans-serif'
+  ctx.fillText('g0v Summit 2026', 112, 46)
+  ctx.fillStyle = '#8a8fa8'
+  ctx.font = '16px "Noto Sans TC", sans-serif'
+  ctx.fillText('零時政府高峰會  ✦  2026.05.23–24', 112, 70)
+
+  // Headline
+  ctx.fillStyle = '#e8eaf0'
+  ctx.font = 'bold 36px "Noto Sans TC", sans-serif'
+  ctx.textAlign = 'left'
+  ctx.fillText('我最推薦的三場議程', 40, 132)
+
+  // CTA badge (top-right)
+  ctx.fillStyle = '#1e2128'
+  roundRect(ctx, W - 300, 20, 260, 50, 8)
+  ctx.fillStyle = '#8a8fa8'
+  ctx.font = '15px "Noto Sans TC", sans-serif'
+  ctx.textAlign = 'center'
+  ctx.fillText('你最推哪三場？', W - 170, 42)
+  ctx.fillStyle = '#f25549'
+  ctx.font = 'bold 14px "Noto Sans TC", sans-serif'
+  ctx.fillText(SHARE_URL, W - 170, 62)
+  ctx.textAlign = 'left'
+
+  // Draw 3 cards
+  const cardY = 156
+  const cardH = 446
+  const gap = 20
+  const cardW = (W - 80 - gap * 2) / 3
+  const colors = ['#4a9eff', '#f2c94c', '#5edc8c']
+
+  sessions.forEach((s, i) => {
+    const x = 40 + i * (cardW + gap)
+    const y = cardY
+
+    // Card background
+    ctx.fillStyle = '#161920'
+    roundRect(ctx, x, y, cardW, cardH, 12)
+
+    // Colored top accent
+    ctx.fillStyle = colors[i]
+    roundRectTop(ctx, x, y, cardW, 6, 12)
+
+    // Number badge
+    ctx.fillStyle = colors[i]
+    ctx.font = 'bold 26px "Noto Sans TC", sans-serif'
+    ctx.textAlign = 'left'
+    ctx.fillText(['①','②','③'][i], x + 16, y + 44)
+
+    // Room badge
+    ctx.fillStyle = '#1e2128'
+    roundRect(ctx, x + 52, y + 18, 70, 30, 5)
+    ctx.fillStyle = '#8a8fa8'
+    ctx.font = 'bold 15px "Noto Sans TC", sans-serif'
+    ctx.textAlign = 'center'
+    ctx.fillText(s.room, x + 87, y + 38)
+    ctx.textAlign = 'left'
+
+    // Time
+    ctx.fillStyle = '#8a8fa8'
+    ctx.font = '15px "Noto Sans TC", sans-serif'
+    ctx.fillText(`${fmtDate(s.start)}  ${fmtTime(s.start)}–${fmtTime(s.end)}`, x + 16, y + 76)
+
+    // Title
+    ctx.fillStyle = '#e8eaf0'
+    ctx.font = `bold 20px "Noto Sans TC", sans-serif`
+    const titleLines = wrapText(ctx, s.title_zh, x + 16, y + 106, cardW - 32, 30)
+    const titleEndY = y + 106 + titleLines * 30
+
+    // Divider
+    ctx.strokeStyle = '#2a2d38'
+    ctx.lineWidth = 1
+    ctx.beginPath()
+    ctx.moveTo(x + 16, titleEndY + 14)
+    ctx.lineTo(x + cardW - 16, titleEndY + 14)
+    ctx.stroke()
+
+    // Speakers
+    if (s.speakers.length) {
+      ctx.fillStyle = '#8a8fa8'
+      ctx.font = '16px "Noto Sans TC", sans-serif'
+      const speakerText = '🎤 ' + s.speakers.slice(0, 3).join('・')
+      wrapText(ctx, speakerText, x + 16, titleEndY + 36, cardW - 32, 26)
+    }
+
+    // Tags
+    let tagX = x + 16
+    let tagY = y + cardH - 62
+    ctx.font = '14px "Noto Sans TC", sans-serif'
+    s.tags.slice(0, 3).forEach(tag => {
+      const tw = ctx.measureText(tag).width + 18
+      if (tagX + tw > x + cardW - 8) { tagX = x + 16; tagY += 28 }
+      ctx.fillStyle = '#1e2128'
+      roundRect(ctx, tagX, tagY, tw, 26, 5)
+      ctx.fillStyle = '#8a8fa8'
+      ctx.textAlign = 'left'
+      ctx.fillText(tag, tagX + 9, tagY + 18)
+      tagX += tw + 6
+    })
+  })
+
+  // Hashtag footer
+  ctx.fillStyle = '#3a3d4a'
+  ctx.font = 'bold 18px "Noto Sans TC", sans-serif'
+  ctx.textAlign = 'right'
+  ctx.fillText('#g0vSummit2026  #零時政府高峰會', W - 40, H - 16)
+  ctx.textAlign = 'left'
+
+  // Update download link
+  const dlBtn = document.getElementById('downloadBtn')
+  dlBtn.href = canvas.toDataURL('image/png')
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath()
+  ctx.moveTo(x + r, y)
+  ctx.lineTo(x + w - r, y)
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r)
+  ctx.lineTo(x + w, y + h - r)
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h)
+  ctx.lineTo(x + r, y + h)
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r)
+  ctx.lineTo(x, y + r)
+  ctx.quadraticCurveTo(x, y, x + r, y)
+  ctx.closePath()
+  ctx.fill()
+}
+
+function roundRectTop(ctx, x, y, w, h, r) {
+  ctx.beginPath()
+  ctx.moveTo(x + r, y)
+  ctx.lineTo(x + w - r, y)
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r)
+  ctx.lineTo(x + w, y + h)
+  ctx.lineTo(x, y + h)
+  ctx.lineTo(x, y + r)
+  ctx.quadraticCurveTo(x, y, x + r, y)
+  ctx.closePath()
+  ctx.fill()
+}
+
+// ── Gen modal ──────────────────────────────────────────────────────────────
+async function openGenModal() {
+  document.getElementById('genModal').classList.add('open')
+  document.body.style.overflow = 'hidden'
+  document.getElementById('copyNote').style.display = 'none'
+  await generateImage()
+}
+
+document.getElementById('genClose').addEventListener('click', () => {
+  document.getElementById('genModal').classList.remove('open')
+  document.body.style.overflow = ''
+})
+document.getElementById('genModal').addEventListener('click', e => {
+  if (e.target === e.currentTarget) {
+    document.getElementById('genModal').classList.remove('open')
+    document.body.style.overflow = ''
+  }
+})
+
+document.getElementById('genBtn').addEventListener('click', openGenModal)
+document.getElementById('genBtnMobile').addEventListener('click', openGenModal)
+
+document.getElementById('copyTextBtn').addEventListener('click', () => {
+  const sessions = allSessions.filter(s => selectedIds.has(s.id))
+  const text = buildShareText(sessions)
+  navigator.clipboard.writeText(text).then(() => {
+    const note = document.getElementById('copyNote')
+    note.style.display = 'block'
+    setTimeout(() => note.style.display = 'none', 3000)
+  })
+})
+
+// ── Search & day filters ───────────────────────────────────────────────────
+document.getElementById('searchInput').addEventListener('input', e => {
+  searchQuery = e.target.value.trim()
+  applyFilters()
+})
+
+document.getElementById('dayFilters').addEventListener('click', e => {
+  const btn = e.target.closest('.filter-btn[data-day]')
+  if (!btn) return
+  activeDay = btn.dataset.day
+  document.querySelectorAll('#dayFilters .filter-btn').forEach(b => b.classList.toggle('active', b === btn))
+  applyFilters()
+})
+
+// ── Init ───────────────────────────────────────────────────────────────────
+async function init() {
+  try {
+    const res = await fetch(SHEET_CSV)
+    const csv = await res.text()
+    allSessions = parseSessions(csv)
+    filteredSessions = [...allSessions]
+    document.getElementById('loading').style.display = 'none'
+    renderFilters()
+    renderGrid()
+  } catch (err) {
+    document.getElementById('loading').innerHTML = `<p style="color:var(--brand)">載入失敗：${err.message}</p>`
+  }
+}
+
+init()
+</script>
+</body>
+</html>
